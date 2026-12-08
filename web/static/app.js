@@ -8,17 +8,17 @@ const labels = {
   ADAPTIVE_V2: 'ADAPTIVE V2'
 };
 const colors = {
-  FIXED: '#8ebcff',
-  QUEUE_ONLY: '#e4bb72',
-  ADAPTIVE: '#c69ce9',
-  ADAPTIVE_V2: '#76dfb7'
+  FIXED: '#8FA6C4',
+  QUEUE_ONLY: '#DFAE4E',
+  ADAPTIVE: '#4CB8D9',
+  ADAPTIVE_V2: '#3B82F6'
 };
 const metricLabels = {
   mean_wait: 'Среднее ожидание, с',
   p95_wait: 'P95 ожидания, с',
   mean_queue: 'Средняя очередь, авто',
   max_queue: 'Максимальная очередь, авто',
-  total_clearing_time: 'Генерация + drain, с',
+  total_clearing_time: 'Полное время, с',
   number_of_switches: 'Переключения',
   transition_time_fraction: 'Доля переходов',
   average_green_duration: 'Средний зелёный, с'
@@ -53,7 +53,6 @@ const n = (v, digits = 1) => v == null ? '—' : Number(v).toLocaleString('ru-RU
   minimumFractionDigits: digits,
   maximumFractionDigits: digits
 });
-
 function toast(message) {
   const el = $('#toast');
   el.textContent = message;
@@ -96,7 +95,7 @@ function navigate() {
     if (sessions[mode] && !(hardware?.active && hardware.mode===mode)) sessions[mode].running = false;
   $$('.page').forEach(p => p.hidden = p.id !== page);
   $$('nav a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
-  $('#breadcrumb').textContent = `ADAPTIVETRAFFIC / ${pageNames[page].toUpperCase()}`;
+  $('#breadcrumb').textContent = `Рабочая область / ${pageNames[page]}`;
   if (page === 'simulator' && !sessions.sim) createSession('sim').catch(e => toast(e.message));
   if (page === 'compare' && !sessions.compare) createSession('compare').catch(e => toast(e.message));
   Object.keys(sessions).forEach(updateStatus);
@@ -128,9 +127,130 @@ function updateStatus(mode) {
   const s = sessions[mode];
   if (!s) return;
   const status = $(`#${mode}-status`);
-  status.textContent = s.working ? 'ВЫЧИСЛЕНИЕ…' : s.data.finished ? (s.data.views.every(v => v.completed_successfully) ? 'ЗАВЕРШЕНО' : 'ТАЙМ-АУТ') : s.running ? `ВЫПОЛНЯЕТСЯ / ×${s.speed}` : 'ПАУЗА';
+  status.textContent = s.working ? 'Вычисление…' : s.data.finished ? (s.data.views.every(v => v.completed_successfully) ? 'Завершено' : 'Тайм-аут') : s.running ? `Работает · ×${s.speed}` : 'Пауза';
   $$(`#${mode}-toolbar [data-speed]`).forEach(b => b.classList.toggle('selected', Number(b.dataset.speed) === s.speed));
+  updateGlobalStatus();
+  updateHome();
 }
+
+function setState(element, state) {
+  if (element) element.dataset.state = state || 'off';
+}
+
+function putText(selector, value) {
+  const element = $(selector);
+  if (element) element.textContent = value;
+}
+
+function updateGlobalStatus() {
+  const pill = $('#sim-global');
+  if (!pill) return;
+  const s = sessions.sim || sessions.compare;
+  let text = 'Симуляция: пауза', state = 'off';
+  if (s) {
+    if (s.working) {
+      text = 'Симуляция: вычисление';
+      state = 'busy';
+    } else if (s.data.finished) {
+      const done = s.data.views.every(v => v.completed_successfully);
+      text = done ? 'Симуляция: завершена' : 'Симуляция: тайм-аут';
+      state = done ? 'ok' : 'warn';
+    } else if (s.running) {
+      text = `Симуляция: ×${s.speed}`;
+      state = 'ok';
+    } else {
+      state = 'warn';
+    }
+  }
+  pill.textContent = text;
+  setState(pill, state);
+}
+
+function updateHome() {
+  const session = sessions.sim || sessions.compare;
+  const view = session?.data?.views?.[0] || null;
+  let text = 'Пауза', note = 'поток не запущен', state = 'off';
+  if (session) {
+    if (session.working) {
+      text = 'Вычисление…';
+      note = 'запрос к модели';
+      state = 'busy';
+    } else if (session.data.finished) {
+      const done = session.data.views.every(v => v.completed_successfully);
+      text = done ? 'Завершено' : 'Тайм-аут';
+      note = done ? `t = ${n(session.data.time, 0)} с` : 'прогон не завершён';
+      state = done ? 'ok' : 'warn';
+    } else if (session.running) {
+      text = `Работает · ×${session.speed}`;
+      note = `t = ${n(session.data.time, 0)} с`;
+      state = 'ok';
+    } else {
+      note = `t = ${n(session.data.time, 0)} с`;
+      state = 'warn';
+    }
+  }
+  const value = $('#stat-simulation');
+  if (value) {
+    value.textContent = text;
+    setState(value, state);
+  }
+  putText('#stat-simulation-note', note);
+  const spec = session?.data?.spec;
+  putText('#sys-scenario', spec ? spec.scenario.replaceAll('_', ' ') : '—');
+  putText('#sys-seed', spec ? String(spec.seed) : '—');
+  putText('#sys-time', view ? `${n(view.time, 0)} с` : '—');
+  putText('#sys-controller', view ? labels[view.controller] : '—');
+  putText('#sys-switches', view ? String(view.number_of_switches) : '—');
+  putText('#viz-state', view ? `${view.phase} · ${n(view.phase_elapsed, 0)} с` : 'нет активной симуляции');
+  const canvas = $('#hero-canvas');
+  if (canvas) {
+    canvas._view = view;
+    if (canvas._time !== (view?.time ?? null)) {
+      canvas._time = view?.time ?? null;
+      canvas._departures = view?.departures || [];
+      canvas._animationStart = performance.now();
+    }
+    canvas._dirty = true;
+    if (page === 'home') drawIntersection(canvas, view);
+  }
+  updateHardwarePage();
+}
+
+// Сессия, выведенная на физический макет: именно её автомобили и очереди
+// показываются на схеме в разделе «Физический макет».
+function hardwareSessionView() {
+  if (!hardware || !hardware.mode) return null;
+  const session = sessions[hardware.mode];
+  if (!session || !session.data) return null;
+  return session.data.views.find(v => v.controller === hardware.controller) || null;
+}
+
+function updateHardwarePage() {
+  const canvas = $('#hw-canvas');
+  const view = hardwareSessionView();
+  const confirmed = hardware?.serial?.phase || null;
+  const requested = hardware?.requested || null;
+  const signals = confirmed && typeof hardwareSignals === 'function' ? hardwareSignals(confirmed) : null;
+  const requestedSignals = requested && typeof hardwareSignals === 'function' ? hardwareSignals(requested) : null;
+  if (canvas) {
+    canvas._view = view;
+    canvas._options = { signals, requested: requestedSignals };
+    if (canvas._time !== (view?.time ?? null)) {
+      canvas._time = view?.time ?? null;
+      canvas._departures = view?.departures || [];
+      canvas._animationStart = performance.now();
+    }
+    canvas._dirty = true;
+    if (page === 'hardware') drawIntersection(canvas, view, canvas._options);
+  }
+  putText('#hw-time', view ? `${n(view.time, 0)} с` : '—');
+  putText('#hw-queue', view ? `${view.queue_NS} / ${view.queue_EW}` : '—');
+  putText('#hw-wait', view ? `${n(view.mean_wait)} с` : '—');
+  putText('#hw-switches', view ? String(view.number_of_switches) : '—');
+  putText('#hw-controller-view', view ? labels[view.controller] : '—');
+  putText('#hw-ped-view', view ? (view.pedestrian_request ? 'запрос принят' : 'нет запроса') : '—');
+}
+window.refreshHardware = updateHardwarePage;
 async function createSession(mode, extra = {}, hardwareReset = false) {
   if (!hardwareReset && (hardware?.mode===mode || hardware?.binding)) await hardware.suspend('SAFE — новая симуляция');
   if (sessions[mode]) {
@@ -197,16 +317,16 @@ function render(mode) {
     const rows = [
       ['N / S', `${v.queues.NORTH} / ${v.queues.SOUTH}`],
       ['E / W', `${v.queues.EAST} / ${v.queues.WEST}`],
-      ['NS / EW очередь', `${v.queue_NS} / ${v.queue_EW}`],
-      ['NS / EW ожидание', `${n(v.wait_NS)} / ${n(v.wait_EW)} с`],
-      ['NS / EW приоритет', `${n(v.priorities.NS)} / ${n(v.priorities.EW)}`],
+      ['Очередь NS / EW', `${v.queue_NS} / ${v.queue_EW}`],
+      ['Ожидание NS / EW', `${n(v.wait_NS)} / ${n(v.wait_EW)} с`],
+      ['Приоритет NS / EW', `${n(v.priorities.NS)} / ${n(v.priorities.EW)}`],
       ['Проехали / прибыли', `${v.cars_passed} / ${v.cars_generated}`],
-      ['План / вручную', `${v.cars_planned} / ${v.manual_count}`],
+      ['По плану / вручную', `${v.cars_planned} / ${v.manual_count}`],
       ['Переключений', v.number_of_switches],
-      ['Решение', v.decision],
+      ['Последнее решение', v.decision],
       ['Последняя причина', v.last_switch_reason]
     ];
-    $('.live-panel', card).innerHTML = `<div class="metric-strip"><div class="metric-box"><small>ОЧЕРЕДЬ / АВТО</small><b>${v.queue_NS+v.queue_EW}</b></div><div class="metric-box"><small>ОЖИДАНИЕ</small><b>${n(v.mean_wait)} <em>с</em></b></div><div class="metric-box"><small>P95</small><b>${n(v.p95_wait)} <em>с</em></b></div></div><small>Ожидание и p95 — пока только обслуженные машины</small><div class="reason"><small>ПОЧЕМУ ТАКОЕ РЕШЕНИЕ</small>${escapeHTML(v.explanation)}</div><div class="live-data">${rows.map(([k,val])=>`<div><span>${k}</span><b>${val}</b></div>`).join('')}</div>${debug?`<div class="v2-data">balanced_load: ${debug.balanced_load_detected?'YES':'NO'}<br>ratio: ${n(debug.priority_ratio,2)} · effective_min: ${n(debug.effective_min_green,0)} с<br>priority current / other: ${n(debug.current_priority)} / ${n(debug.other_priority)}<br>Снимок решения: t=${n(debug.time,0)} с</div>`:''}<div class="ped-status">♙ ${v.pedestrian_signal==='GREEN'?'МОЖНО ИДТИ · GREEN':v.pedestrian_request?'ЗАПРОС ПРИНЯТ · RED':'СТОП · RED'} · ожидание ${n(v.pedestrian_wait,0)} с</div>`;
+    $('.live-panel', card).innerHTML = `<div class="metric-strip"><div class="metric-box"><small>Машин в очереди</small><b>${v.queue_NS+v.queue_EW}</b></div><div class="metric-box"><small>Среднее ожидание</small><b>${n(v.mean_wait)} <em>с</em></b></div><div class="metric-box"><small>P95 ожидания</small><b>${n(v.p95_wait)} <em>с</em></b></div></div><small>Ожидание и P95 считаются по уже обслуженным машинам</small><div class="reason"><small>Почему такое решение</small>${escapeHTML(v.explanation)}</div><div class="live-data">${rows.map(([k,val])=>`<div><span>${k}</span><b>${val}</b></div>`).join('')}</div>${debug?`<div class="v2-data">balanced_load: ${debug.balanced_load_detected?'да':'нет'}<br>ratio: ${n(debug.priority_ratio,2)} · effective_min: ${n(debug.effective_min_green,0)} с<br>приоритет текущей / другой стороны: ${n(debug.current_priority)} / ${n(debug.other_priority)}<br>Снимок решения: t=${n(debug.time,0)} с</div>`:''}<div class="ped-status">Пешеход: ${v.pedestrian_signal==='GREEN'?'можно идти':v.pedestrian_request?'запрос принят, красный':'красный'} · ожидание ${n(v.pedestrian_wait,0)} с</div>`;
     const canvas = $('canvas', card);
     canvas._view = v;
     if (canvas._time !== v.time) {
@@ -230,7 +350,7 @@ function render(mode) {
         ...r.diagnostics
       }
     }));
-    finished.innerHTML = `<div class="panel"><h2>${data.views.every(v=>v.completed_successfully)?'Итог симуляции':'Достигнут тайм-аут'}</h2><p class="muted">${data.event_count?'С ручным демонстрационным вводом. Не научный headless-результат.':'Без ручных событий.'} ${data.views.every(v=>v.completed_successfully)?'Все автомобили и пешеходные запросы обслужены.':'Частичные ожидания нельзя использовать для вывода о преимуществе.'}</p><div class="downloads"><a href="/api/sessions/${data.id}/export">Скачать результат JSON ↓</a></div>${resultTable(rows)}</div>${chartGrid(rows,'mean_wait')}${comparisonText(data.comparisons)}`;
+    finished.innerHTML = `<div class="panel"><h2>${data.views.every(v=>v.completed_successfully)?'Итог симуляции':'Достигнут тайм-аут'}</h2><p class="muted">${data.event_count?'В прогоне был ручной ввод, поэтому это не научный headless-результат.':'Без ручных событий.'} ${data.views.every(v=>v.completed_successfully)?'Все автомобили и пешеходные запросы обслужены.':'Частичные ожидания нельзя использовать для вывода о преимуществе.'}</p><div class="downloads"><a href="/api/sessions/${data.id}/export">Скачать результат (JSON)</a></div>${resultTable(rows)}</div>${chartGrid(rows,'mean_wait')}${comparisonText(data.comparisons)}`;
   } else finished.innerHTML = '';
   updateStatus(mode);
 }
@@ -247,153 +367,32 @@ function resultTable(rows) {
 }
 
 function chartGrid(rows, metric) {
-  return `<div class="chart-grid">${[...new Set(rows.map(r=>r.scenario))].map(s=>{const records=rows.filter(r=>r.scenario===s),max=Math.max(0.001,...records.map(r=>r.metrics[metric]));return `<article class="panel chart-card"><h3>${s}</h3><svg viewBox="0 0 500 ${records.length*46+15}" role="img" aria-label="${metricLabels[metric]}: ${s}">${records.map((r,i)=>{const val=r.metrics[metric];return `<text x="0" y="${i*46+24}" fill="#becfd9" font-size="11">${labels[r.controller]}</text><rect x="120" y="${i*46+8}" width="${Math.max(0,val/max*300)}" height="24" rx="3" fill="${colors[r.controller]}"/><text x="${128+val/max*300}" y="${i*46+24}" fill="#eaf4f4" font-size="12">${n(val,metric==='transition_time_fraction'?3:1)}</text>`;}).join('')}</svg><p class="muted small">${metricLabels[metric]} · шкала начинается с нуля</p></article>`;}).join('')}</div>`;
+  const t = theme(), digits = metric === 'transition_time_fraction' ? 3 : 1;
+  return `<div class="chart-grid">${[...new Set(rows.map(r=>r.scenario))].map(s=>{
+    const records=rows.filter(r=>r.scenario===s),max=Math.max(0.001,...records.map(r=>r.metrics[metric])),height=records.length*32+10;
+    return `<article class="panel chart-card"><h3>${s}</h3><svg viewBox="0 0 500 ${height}" role="img" aria-label="${metricLabels[metric]}: ${s}"><line x1="132" y1="6" x2="132" y2="${height-4}" stroke="${t.grid}" stroke-width="1"/>${records.map((r,i)=>{
+      const val=r.metrics[metric],width=Math.max(0,val/max*300),y=i*32+6;
+      return `<text x="0" y="${y+15}" fill="${t.muted}" font-size="11">${labels[r.controller]}</text><rect x="132" y="${y+4}" width="${width}" height="14" fill="${colors[r.controller]}"/><text x="${138+width}" y="${y+15}" fill="${t.text2}" font-size="11">${n(val,digits)}</text>`;
+    }).join('')}</svg><p class="muted small">${metricLabels[metric]} · шкала от нуля</p></article>`;
+  }).join('')}</div>`;
 }
 
-function drawIntersection(canvas, view) {
-  const c = canvas.getContext('2d'),
-    w = 600,
-    h = 500;
-  c.clearRect(0, 0, w, h);
-  c.fillStyle = '#14232b';
-  c.fillRect(0, 0, w, h);
-  c.strokeStyle = '#253640';
-  c.lineWidth = 1;
-  for (let x = 0; x < w; x += 30) {
-    c.beginPath();
-    c.moveTo(x, 0);
-    c.lineTo(x, h);
-    c.stroke();
-  }
-  for (let y = 0; y < h; y += 30) {
-    c.beginPath();
-    c.moveTo(0, y);
-    c.lineTo(w, y);
-    c.stroke();
-  }
-  c.fillStyle = '#2a3942';
-  c.fillRect(235, 0, 130, h);
-  c.fillRect(0, 185, w, 130);
-  c.strokeStyle = '#a0acac';
-  c.setLineDash([12, 13]);
-  c.lineWidth = 2;
-  for (const [x1, y1, x2, y2] of [
-      [300, 0, 300, 172],
-      [300, 330, 300, 500],
-      [0, 250, 225, 250],
-      [375, 250, 600, 250]
-    ]) {
-    c.beginPath();
-    c.moveTo(x1, y1);
-    c.lineTo(x2, y2);
-    c.stroke();
-  }
-  c.setLineDash([]);
-  c.fillStyle = '#b5c4bc';
-  for (let x = 241; x < 361; x += 18) c.fillRect(x, 318, 10, 23);
-  c.strokeStyle = '#dce6d7';
-  c.lineWidth = 4;
-  for (const [x1, y1, x2, y2] of [
-      [240, 177, 295, 177],
-      [305, 345, 360, 345],
-      [223, 255, 223, 310],
-      [377, 190, 377, 245]
-    ]) {
-    c.beginPath();
-    c.moveTo(x1, y1);
-    c.lineTo(x2, y2);
-    c.stroke();
-  }
-  const positions = {
-    NORTH: [270, 150, 0, 1],
-    SOUTH: [330, 368, 0, -1],
-    EAST: [405, 218, -1, 0],
-    WEST: [195, 282, 1, 0]
-  };
-
-  function car(id, d, x, y) {
-    const vertical = d === 'NORTH' || d === 'SOUTH';
-    c.save();
-    c.translate(x, y);
-    c.fillStyle = ['#86b2d0', '#77c6ac', '#d7b87c', '#b5a1cc'][id % 4];
-    c.beginPath();
-    c.roundRect(vertical ? -9 : -14, vertical ? -14 : -9, vertical ? 18 : 28, vertical ? 28 : 18, 4);
-    c.fill();
-    c.fillStyle = '#304b5e';
-    c.fillRect(vertical ? -6 : -4, vertical ? -6 : -6, vertical ? 12 : 8, 12);
-    c.restore();
-  }
-  const qs = view?.queue_vehicles || {};
-  for (const d of directions) {
-    const [x, y, dx, dy] = positions[d];
-    (qs[d] || []).slice(0, 5).forEach((id, i) => car(id, d, x - dx * i * 28, y - dy * i * 28));
-  }
-  const fraction = (performance.now() - (canvas._animationStart || 0)) / 600;
-  if (fraction < 1 && view)
-    for (const d of canvas._departures || []) {
-      const [x, y, dx, dy] = positions[d.direction];
-      car(d.id, d.direction, x + dx * 220 * fraction, y + dy * 220 * fraction);
-    }
-  const lightPositions = {
-      NORTH: [205, 128],
-      SOUTH: [381, 350],
-      EAST: [383, 126],
-      WEST: [181, 326]
-    },
-    palette = {
-      RED: '#ef8b85',
-      YELLOW: '#f1ce72',
-      GREEN: '#76dfb7'
-    };
-  for (const d of directions) {
-    const [x, y] = lightPositions[d], signal = view?.signals[d] || 'RED';
-    c.fillStyle = '#0b171f';
-    c.beginPath();
-    c.roundRect(x, y, 22, 66, 5);
-    c.fill();
-    ['RED', 'YELLOW', 'GREEN'].forEach((s, i) => {
-      c.fillStyle = signal === s ? palette[s] : '#35424a';
-      c.beginPath();
-      c.arc(x + 11, y + 12 + i * 21, 6, 0, Math.PI * 2);
-      c.fill();
-    });
-  }
-  c.font = '600 12px system-ui';
-  c.textAlign = 'left';
-  const names = {
-    NORTH: [396, 58],
-    SOUTH: [48, 415],
-    EAST: [439, 354],
-    WEST: [34, 127]
-  };
-  for (const d of directions) {
-    const [x, y] = names[d];
-    c.fillStyle = '#c4d4de';
-    c.fillText(d, x, y);
-    c.font = '11px system-ui';
-    c.fillStyle = '#88a4b5';
-    c.fillText(view ? `${view.queues[d]} авто${view.queues[d]>5?' · показано 5':''}` : 'Подход', x, y + 19);
-    c.fillStyle = palette[view?.signals[d] || 'RED'];
-    c.fillText(view?.signals[d] || 'RED', x, y + 37);
-    c.font = '600 12px system-ui';
-  }
-  c.fillStyle = palette[view?.pedestrian_signal || 'RED'];
-  c.beginPath();
-  c.arc(404, 447, 8, 0, Math.PI * 2);
-  c.fill();
-  c.font = '12px system-ui';
-  c.fillText(`ПЕШЕХОД · ${view?.pedestrian_signal||'RED'}`, 422, 451);
-  c.fillStyle = '#93abba';
-  c.font = '10px system-ui';
-  c.textAlign = 'center';
-  c.fillText('СХЕМА ОЧЕРЕДЕЙ · ДВИЖЕНИЕ ТОЛЬКО ПРЯМО', 300, 482);
-}
+// Общий рендерер вынесен в intersection.js: одинаковый вид на всех страницах.
+const theme = () => IntersectionView.theme();
+const drawIntersection = (canvas, view, options) => IntersectionView.draw(canvas, view, options || {});
 
 function drawLoop() {
-  for (const c of $$('.page:not([hidden]) .canvas-wrap canvas'))
-    if (c._view && performance.now() - c._animationStart < 650) drawIntersection(c, c._view);
+  const now = performance.now();
+  for (const canvas of $$('.page:not([hidden]) canvas')) {
+    if (canvas._dirty || now - (canvas._animationStart || 0) < 700) {
+      drawIntersection(canvas, canvas._view ?? null, canvas._options || {});
+    }
+  }
   requestAnimationFrame(drawLoop);
 }
+window.addEventListener('resize', () => {
+  for (const canvas of $$('canvas')) canvas._dirty = true;
+});
 async function manual(kind, body) {
   const mode = modeForPage();
   const d = await command(mode, kind, body);
@@ -475,7 +474,7 @@ async function pollJob() {
     } [job.status];
     if (job.status === 'complete') {
       $('#run-lab').disabled = false;
-      $('#lab-results').innerHTML = `<div class="panel"><h2>Результаты лаборатории</h2><p>${job.completed_runs} завершённых запусков включено в сравнение. Исключённых групп: ${job.exclusions.length}.</p>${job.exclusions.length?`<p>${job.exclusions.map(escapeHTML).join('<br>')}</p>`:''}<div class="downloads">${Object.entries(job.downloads).map(([name,url])=>`<a href="${url}">Скачать ${name} ↓</a>`).join('')}</div><p class="muted small">Папка: ${escapeHTML(job.folder)}</p><label>График<select id="lab-metric">${Object.entries(metricLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label></div><div id="lab-chart"></div><div class="panel">${resultTable(job.summary)}</div>`;
+      $('#lab-results').innerHTML = `<div class="panel"><h2>Результаты лаборатории</h2><p>${job.completed_runs} завершённых запусков включено в сравнение. Исключённых групп: ${job.exclusions.length}.</p>${job.exclusions.length?`<p>${job.exclusions.map(escapeHTML).join('<br>')}</p>`:''}<div class="downloads">${Object.entries(job.downloads).map(([name,url])=>`<a href="${url}">Скачать ${name}</a>`).join('')}</div><p class="muted small">Папка: ${escapeHTML(job.folder)}</p><label>График<select id="lab-metric">${Object.entries(metricLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label></div><div id="lab-chart"></div><div class="panel">${resultTable(job.summary)}</div>`;
       $('#lab-chart').innerHTML = chartGrid(job.summary, 'mean_wait');
       listen('#lab-metric', 'change', () => $('#lab-chart').innerHTML = chartGrid(job.summary, $('#lab-metric').value));
     } else if (job.status === 'error') {
@@ -507,12 +506,13 @@ function initializeHardware() {
     pedestrian:mode=>command(mode,'pedestrian',{})
   });
   $('#hw-support').textContent=window.isSecureContext && navigator.serial ?
-    'Web Serial доступен. Подключение запрашивается только кнопкой ниже.' :
-    'Web Serial недоступен: откройте HTTPS/localhost в Chrome или Chromium на компьютере. Симулятор работает без USB.';
-  listen('#hw-connect','click',()=> {
+    'Браузер поддерживает Web Serial. Порт запрашивается только по кнопке «Подключить Arduino».' :
+    'Web Serial недоступен. Откройте страницу по HTTPS или на localhost в Chrome или Chromium на компьютере. Без USB симулятор работает как обычно.';
+  listen('#hw-connect','click',async()=> {
     const timings=['yellow','all_red','ped_green','ped_clearance'].map(k=>project.defaults[k]*1000);
     if (JSON.stringify(timings)!==JSON.stringify([3000,1000,10000,3000])) throw Error('Интервалы Python не соответствуют прошивке Protocol 1');
-    return hardware.serial.connect();
+    await hardware.serial.connect();
+    hardware.onPortOpen();
   });
   listen('#hw-disconnect','click',()=>hardware.disconnect());
   listen('#hw-stop','click',()=>hardware.suspend('SAFE — безопасное отключение'));
@@ -534,6 +534,8 @@ function initializeHardware() {
 async function initialize() {
   [project, scenarios, reference] = await Promise.all([api('/api/project'), api('/api/scenarios'), api('/api/reference-results')]);
   initializeHardware();
+  putText('#stat-algorithms', String(project.controllers.length));
+  putText('#stat-algorithms-note', project.controllers.map(c => labels[c]).join(' · '));
   $('#lab-auth').hidden=!project.hosting.production;
   if (project.hosting.production) for (const mode of ['sim','compare']) $(`#${mode}-duration`).max=project.hosting.max_duration;
   for (const prefix of ['sim', 'compare', 'lab']) {
@@ -575,7 +577,7 @@ async function initialize() {
       });
     }
   });
-  listen('#try-demo', 'click', async () => {
+  const startDemo = async () => {
     $('#sim-scenario').value = 'NS_HEAVY';
     $('#sim-controller').value = 'ADAPTIVE_V2';
     $('#sim-seed').value = 42;
@@ -590,7 +592,9 @@ async function initialize() {
         block: 'start'
       });
     }, 0);
-  });
+  };
+  listen('#try-demo', 'click', startDemo);
+  listen('#home-run', 'click', startDemo);
   listen('#home-compare', 'click', () => {
     location.hash = 'compare';
   });
@@ -662,7 +666,7 @@ async function initialize() {
   });
   listen('#stand', 'click', async () => {
     const enabled = document.body.classList.toggle('stand');
-    $('#stand').textContent = enabled ? '⛶ Выйти из стенда' : '⛶ Режим стенда';
+    $('#stand').textContent = enabled ? 'Выйти из стенда' : 'Режим стенда';
     try {
       if (enabled && !document.fullscreenElement) await document.documentElement.requestFullscreen();
       else if (!enabled && document.fullscreenElement) await document.exitFullscreen();
@@ -671,7 +675,7 @@ async function initialize() {
   });
   window.addEventListener('hashchange', navigate);
   showReference();
-  drawIntersection($('#hero-canvas'), null);
+  updateHome();
   navigate();
   drawLoop();
   let last = performance.now();

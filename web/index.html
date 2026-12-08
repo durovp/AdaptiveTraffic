@@ -3,117 +3,169 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101820">
-    <title>AdaptiveTraffic · Лаборатория перекрёстка</title>
+    <meta name="theme-color" content="#080E18">
+    <title>AdaptiveTraffic — умный перекрёсток</title>
     <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/static/style.css">
     <script src="/static/serial.js" defer></script>
+    <script src="/static/intersection.js" defer></script>
     <script src="/static/app.js" defer>
     </script>
   </head>
   <body>
     <aside class="sidebar">
       <a class="brand" href="#home">
-        <img src="/static/icon.svg" alt="" width="36" height="36">
-        <span>Adaptive<span class="accent">Traffic</span>
-          <small>ЛАБОРАТОРИЯ ПЕРЕКРЁСТКА</small>
-        </span>
+        <img class="brand-mark" src="/static/logo.svg" alt="" width="26" height="26">
+        <span class="brand-name">AdaptiveTraffic</span>
+        <span class="brand-sub">CONTROL SYSTEM</span>
       </a>
-      <div class="nav-label">ИССЛЕДУЙТЕ СИСТЕМУ</div>
-      <nav aria-label="Разделы">
-        <a href="#home" data-page="home">⌂ <span>Главная</span>
-        </a>
-        <a href="#simulator" data-page="simulator">⊞ <span>Симулятор</span>
-        </a>
-        <a href="#compare" data-page="compare">⇄ <span>Сравнение</span>
-        </a>
-        <a href="#hardware" data-page="hardware">⌁ <span>Физический макет</span></a>
-        <a href="#laboratory" data-page="laboratory">⚗ <span>Лаборатория</span>
-        </a>
-        <a href="#results" data-page="results">▥ <span>Результаты</span>
-        </a>
-        <a href="#how" data-page="how">◇ <span>Как это работает</span>
-        </a>
-        <a href="#about" data-page="about">ⓘ <span>О проекте</span>
-        </a>
+      <nav class="nav" aria-label="Управление">
+        <p class="nav-title">Управление</p>
+        <a href="#home" data-page="home"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="1.6" width="5.4" height="5.4"/><rect x="9" y="1.6" width="5.4" height="5.4"/><rect x="1.6" y="9" width="5.4" height="5.4"/><rect x="9" y="9" width="5.4" height="5.4"/></svg><span>Обзор</span></a>
+        <a href="#simulator" data-page="simulator"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="2.6" width="12.8" height="8.4"/><path d="M5.2 14h5.6"/><path d="M6.6 5.6v2.6l2.6-1.3z"/></svg><span>Симулятор</span></a>
+        <a href="#compare" data-page="compare"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 13.4V5.6"/><path d="M8 13.4V2.6"/><path d="M12 13.4V8.4"/></svg><span>Сравнение</span></a>
+        <a href="#hardware" data-page="hardware"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.6" y="3.6" width="8.8" height="8.8"/><path d="M1.4 5.6h2.2M1.4 8h2.2M1.4 10.4h2.2M12.4 5.6h2.2M12.4 8h2.2M12.4 10.4h2.2M5.6 1.4v2.2M8 1.4v2.2M10.4 1.4v2.2M5.6 12.4v2.2M8 12.4v2.2M10.4 12.4v2.2"/></svg><span>Физический макет</span></a>
+        <a href="#laboratory" data-page="laboratory"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 1.6v4.2L2.6 12c-.4.7.1 1.6.9 1.6h9c.8 0 1.3-.9.9-1.6L9.8 5.8V1.6"/><path d="M5.2 1.6h5.6"/><path d="M4.4 9.4h7.2"/></svg><span>Лаборатория</span></a>
+      </nav>
+      <nav class="nav" aria-label="Информация">
+        <p class="nav-title">Информация</p>
+        <a href="#results" data-page="results"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="1.6" width="12.8" height="12.8"/><path d="M4.8 11V7.8M7.6 11V4.8M10.4 11V9"/></svg><span>Результаты</span></a>
+        <a href="#how" data-page="how"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.6v12.8"/><circle cx="4" cy="5" r="1.5"/><circle cx="4" cy="11" r="1.5"/><path d="M8.4 5h6M8.4 11h6"/></svg><span>Как это работает</span></a>
+        <a href="#about" data-page="about"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4M8 4.8v.9"/></svg><span>О проекте</span></a>
       </nav>
       <div class="sidebar-foot">
-        <span class="status-dot">
-        </span> Локальная модель<small>Один перекрёсток. Четыре подхода.<br>Прозрачные решения.</small>
-        <a href="https://github.com/durovp/AdaptiveTraffic" target="_blank" rel="noopener">GitHub ↗</a>
+        <p class="nav-title">Система</p>
+        <div class="sys-row"><span>Модель</span><b id="hud-model">Python · локально</b></div>
+        <div class="sys-row"><span>Оборудование</span><b id="hud-hardware" data-state="off">Не подключено</b></div>
+        <a class="foot-link" href="https://github.com/durovp/AdaptiveTraffic" target="_blank" rel="noopener">Исходный код на GitHub</a>
       </div>
     </aside>
     <div class="workspace">
       <header class="topbar">
-        <span id="hw-global" class="hardware-chip" role="status">USB: не подключена</span>
-        <span id="breadcrumb">ПРОЕКТ / ОБЗОР</span>
-        <span class="top-right">PYTHON MODEL <span class="status-dot">
-          </span>
-          <button id="stand" title="Полный экран / режим стенда">⛶ Режим стенда</button>
-        </span>
+        <span id="breadcrumb">Рабочая область / Обзор</span>
+        <div class="topbar-status">
+          <span class="status-pill" id="sim-global">Симуляция: пауза</span>
+          <span class="status-pill" id="hw-global" role="status">Макет не подключён</span>
+          <button id="stand" class="ghost" type="button" title="Полный экран">Режим стенда</button>
+        </div>
       </header>
       <main>
         <section id="home" class="page">
-          <div class="eyebrow">ИННОВАЦИИ УМНОГО ГОРОДА / ИНТЕРАКТИВНЫЙ СТЕНД</div>
-          <div class="hero">
+          <div class="page-head">
             <div>
-              <h1>Город меняет ритм.<br>
-                <span>Светофор — тоже.</span>
-              </h1>
-              <p class="lead">Адаптивное управление городским перекрёстком</p>
-              <p class="muted">Сравните алгоритмы управления на одном и том же транспортном потоке. Не верьте готовому графику — попробуйте сами.</p>
-              <div class="hero-actions">
-                <button class="primary" id="try-demo">Попробовать самим <span>↗</span>
-                </button>
-                <button id="home-compare">⇄ Сравнить алгоритмы</button>
-                <a class="text-link" href="#laboratory">Провести эксперимент →</a>
-              </div>
-              <div class="hero-notes">
-                <span>01 / Создайте очередь</span>
-                <span>02 / Наблюдайте решение</span>
-                <span>03 / Проверьте результат</span>
-              </div>
+              <h1>Умный перекрёсток</h1>
+              <p class="lead">Адаптивное управление транспортным потоком</p>
             </div>
-            <div class="hero-visual panel">
-              <div class="panel-heading">
-                <span>ПЕРЕКРЁСТОК / СХЕМА</span>
-                <span class="chip">NS + EW</span>
-              </div>
-              <canvas id="hero-canvas" width="600" height="500" aria-label="Схема четырёхстороннего перекрёстка">
-              </canvas>
-              <div class="diagram-caption">Контроллер решает, <strong>когда переключиться.</strong>
-                <br>Автомат светофора отвечает за безопасную последовательность.</div>
+            <div class="head-actions">
+              <button class="primary" id="try-demo" type="button">Демонстрация</button>
+              <a class="button" href="#simulator">Симулятор</a>
             </div>
           </div>
-          <div class="feature-grid">
-            <article class="panel">
-              <span class="number">01</span>
-              <h3>Проблема</h3>
-              <p>Фиксированный светофор не учитывает текущую очередь.</p>
+          <div class="stat-grid">
+            <article class="stat">
+              <span class="stat-label">Алгоритмы</span>
+              <b class="stat-value" id="stat-algorithms">—</b>
+              <span class="stat-note" id="stat-algorithms-note">загружается</span>
             </article>
-            <article class="panel">
-              <span class="number">02</span>
-              <h3>Идея</h3>
-              <p>Приоритет зависит от числа автомобилей и времени ожидания.</p>
+            <article class="stat">
+              <span class="stat-label">Направления</span>
+              <b class="stat-value" id="stat-directions">4</b>
+              <span class="stat-note">север · юг · запад · восток</span>
             </article>
-            <article class="panel">
-              <span class="number">03</span>
-              <h3>Исследование</h3>
-              <p>В каких условиях адаптивное управление действительно эффективнее?</p>
+            <article class="stat">
+              <span class="stat-label">Состояние симуляции</span>
+              <b class="stat-value" id="stat-simulation" data-state="off">Пауза</b>
+              <span class="stat-note" id="stat-simulation-note">поток не запущен</span>
             </article>
+            <article class="stat">
+              <span class="stat-label">Контроллер Arduino</span>
+              <b class="stat-value" id="stat-hardware" data-state="off">Не подключён</b>
+              <span class="stat-note" id="stat-hardware-note">USB Web Serial</span>
+            </article>
+          </div>
+          <div class="home-grid">
+            <section class="panel viz">
+              <div class="panel-head">
+                <h2>Перекрёсток</h2>
+                <span class="chip" id="viz-state">нет активной симуляции</span>
+              </div>
+              <div class="canvas-shell">
+                <canvas id="hero-canvas" width="600" height="520" aria-label="Схема перекрёстка с очередями и сигналами"></canvas>
+              </div>
+              <div class="viz-legend">
+                <span><i class="dot ok">
+                  </i>зелёный</span>
+                <span><i class="dot warn">
+                  </i>жёлтый</span>
+                <span><i class="dot danger">
+                  </i>красный</span>
+                <span class="viz-legend-note">Сигналы и очереди — из последнего шага модели</span>
+              </div>
+            </section>
+            <aside class="home-side">
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>Состояние системы</h2>
+                </div>
+                <dl class="kv">
+                  <dt>Сценарий</dt>
+                  <dd id="sys-scenario">—</dd>
+                  <dt>Seed</dt>
+                  <dd id="sys-seed">—</dd>
+                  <dt>Модельное время</dt>
+                  <dd id="sys-time">—</dd>
+                  <dt>Алгоритм</dt>
+                  <dd id="sys-controller">—</dd>
+                  <dt>Переключений</dt>
+                  <dd id="sys-switches">—</dd>
+                </dl>
+              </section>
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>Быстрый запуск</h2>
+                </div>
+                <div class="stack">
+                  <button class="primary" id="home-run" type="button">Запустить демонстрацию</button>
+                  <button id="home-compare" type="button">Сравнить с FIXED</button>
+                  <a class="button" href="#hardware">Физический макет</a>
+                </div>
+                <p class="muted small">Сценарий NS_HEAVY, ADAPTIVE V2, seed 42.</p>
+              </section>
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>Алгоритмы модели</h2>
+                </div>
+                <ul class="ticks">
+                  <li><b>FIXED</b> — фиксированный цикл</li>
+                  <li><b>QUEUE ONLY</b> — по длине текущей очереди</li>
+                  <li><b>ADAPTIVE V1</b> — приоритет и время ожидания</li>
+                  <li><b>ADAPTIVE V2</b> — стабилизация при близкой нагрузке</li>
+                </ul>
+              </section>
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>Что проверяется</h2>
+                </div>
+                <ul class="ticks">
+                  <li>Очередь и ожидание на четырёх подходах</li>
+                  <li>Сравнение с фиксированным циклом</li>
+                  <li>Пешеходная фаза и защитные интервалы</li>
+                </ul>
+              </section>
+            </aside>
           </div>
         </section>
         <section id="simulator" class="page" hidden>
-          <div class="section-title">
+          <div class="page-head">
             <div>
-              <div class="eyebrow">01 / ПОПРОБУЙТЕ САМИ</div>
-              <h1>Управляйте потоком</h1>
+              <h1>Симулятор</h1>
+              <p class="lead">Ручной поток и решение контроллера на каждом шаге модели</p>
             </div>
-            <span class="chip">Ручной демонстрационный ввод</span>
+            <span class="chip">Ручной ввод</span>
           </div>
           <div class="guide" id="guide">
-            <strong>Попробуйте за минуту</strong>
-            <span>1. Создайте пробку NS</span>
+            <strong>Быстрый старт</strong>
+            <span>1. Добавьте пробку на север–юг</span>
             <span>2. Нажмите пешеходную кнопку</span>
             <span>3. Сравните с FIXED</span>
           </div>
@@ -128,41 +180,41 @@
             </label>
             <label>Генерация, с<input id="sim-duration" type="number" min="10" max="3600" value="180">
             </label>
-            <button type="submit">Новый поток ↻</button>
+            <button type="submit">Новый поток</button>
             <div id="sim-custom" class="custom-rates" hidden>
             </div>
             <p id="sim-description" class="form-description">
             </p>
           </form>
           <div id="sim-toolbar" class="toolbar">
-            <button class="primary" data-control="start">▶ Старт</button>
-            <button data-control="pause">Ⅱ Пауза</button>
-            <button data-control="restart">↻ Заново</button>
+            <button class="primary" data-control="start">Старт</button>
+            <button data-control="pause">Пауза</button>
+            <button data-control="restart">Заново</button>
             <div class="speeds" aria-label="Скорость">
               <button data-speed="1" class="selected">×1</button>
               <button data-speed="5">×5</button>
               <button data-speed="20">×20</button>
               <button data-speed="100">×100</button>
             </div>
-            <button data-control="finish">До конца ⇥</button>
-            <span id="sim-status" class="run-status">ПАУЗА</span>
+            <button data-control="finish">До конца</button>
+            <span id="sim-status" class="run-status">Пауза</span>
           </div>
           <div class="manual-main quick-controls">
-            <button class="jam" data-jam="NS">+ Пробка NS</button>
-            <button class="jam" data-jam="EW">+ Пробка EW</button>
-            <button class="pedestrian" data-pedestrian>♙ Пешеходный запрос</button>
-            <button id="compare-current">Сравнить с FIXED ⇄</button>
+            <button class="jam" data-jam="NS">Пробка на север–юг</button>
+            <button class="jam" data-jam="EW">Пробка на восток–запад</button>
+            <button class="pedestrian" data-pedestrian>Пешеходный запрос</button>
+            <button id="compare-current">Сравнить с FIXED</button>
           </div>
           <div id="sim-cards" class="simulation-grid single">
           </div>
           <div class="manual panel">
-            <div>
-              <strong>Создайте поток сами</strong>
-              <small>Демонстрационный ввод; он не входит в научные эксперименты.</small>
+            <div class="manual-head">
+              <strong>Свой поток</strong>
+              <small>Ручной ввод для демонстрации. В научные эксперименты он не попадает.</small>
             </div>
             <div id="sim-injections" class="injections">
             </div>
-            <p class="muted small">Пробка = +10 машин на каждый из двух подходов. Кнопки доступны до конца генерации.</p>
+            <p class="muted small">«Пробка» добавляет по 10 машин на каждый подход своей группы. Кнопки работают до конца генерации.</p>
             <p id="sim-event-status" class="event-status" aria-live="polite">
             </p>
           </div>
@@ -170,14 +222,13 @@
           </div>
         </section>
         <section id="compare" class="page" hidden>
-          <div class="section-title">
+          <div class="page-head">
             <div>
-              <div class="eyebrow">02 / ОДИН ПОТОК — РАЗНЫЕ РЕШЕНИЯ</div>
-              <h1>Сравните алгоритмы</h1>
+              <h1>Сравнение алгоритмов</h1>
+              <p class="lead">Один план поездок и одинаковые события для всех контроллеров</p>
             </div>
-            <span class="chip">Синхронное модельное время</span>
+            <span class="chip">Одно модельное время</span>
           </div>
-          <p class="muted">Общий TrafficPlan, seed и моменты запросов. Ручные машины добавляются одинаково каждому алгоритму.</p>
           <form id="compare-form" class="panel settings-row">
             <label>Сценарий<select id="compare-scenario">
               </select>
@@ -195,26 +246,29 @@
             </p>
           </form>
           <div id="compare-toolbar" class="toolbar">
-            <button class="primary" data-control="start">▶ Старт</button>
-            <button data-control="pause">Ⅱ Пауза</button>
-            <button data-control="restart">↻ Заново</button>
+            <button class="primary" data-control="start">Старт</button>
+            <button data-control="pause">Пауза</button>
+            <button data-control="restart">Заново</button>
             <div class="speeds">
               <button data-speed="1" class="selected">×1</button>
               <button data-speed="5">×5</button>
               <button data-speed="20">×20</button>
               <button data-speed="100">×100</button>
             </div>
-            <button data-control="finish">До конца ⇥</button>
-            <span id="compare-status" class="run-status">ПАУЗА</span>
+            <button data-control="finish">До конца</button>
+            <span id="compare-status" class="run-status">Пауза</span>
           </div>
           <div id="compare-cards" class="simulation-grid">
           </div>
           <div class="manual panel">
-            <strong>Одинаковое событие для всех контроллеров</strong>
+            <div class="manual-head">
+              <strong>Одно событие для всех контроллеров</strong>
+              <small>Событие получают все выбранные алгоритмы одновременно.</small>
+            </div>
             <div class="manual-main">
-              <button class="jam" data-jam="NS">+ Пробка NS</button>
-              <button class="jam" data-jam="EW">+ Пробка EW</button>
-              <button class="pedestrian" data-pedestrian>♙ Пешеходный запрос</button>
+              <button class="jam" data-jam="NS">Пробка на север–юг</button>
+              <button class="jam" data-jam="EW">Пробка на восток–запад</button>
+              <button class="pedestrian" data-pedestrian>Пешеходный запрос</button>
             </div>
             <div id="compare-injections" class="injections">
             </div>
@@ -225,51 +279,135 @@
           </div>
         </section>
         <section id="hardware" class="page" hidden>
-          <div class="eyebrow">USB / ARDUINO UNO R3</div>
-          <h1>Физический макет</h1>
-          <p class="lead">Четыре светофора. Одна модель Python.</p>
-          <p id="hw-support" class="muted"></p>
-          <div class="panel">
-            <div class="panel-heading"><strong>Arduino: <span id="hw-connected">DISCONNECTED</span></strong><span class="chip">HARDWARE DEMO MODE · ×1</span></div>
-            <div class="toolbar">
-              <button id="hw-connect" class="primary">Подключить Arduino</button>
-              <button id="hw-disconnect">Отключить Arduino</button>
-              <button id="hw-check">Проверить соединение</button>
-              <button id="hw-test">Тест светодиодов</button>
-              <button id="hw-pedestrian">Пешеходный запрос</button>
-              <button id="hw-stop" class="hardware-stop">Безопасное отключение</button>
+          <div class="page-head">
+            <div>
+              <h1>Физический макет</h1>
+              <p class="lead">Модель управляет платой, схема показывает подтверждённые ею сигналы</p>
             </div>
-            <p>До подключения загрузите прошивку AdaptiveTrafficArduino и закройте Serial Monitor Arduino IDE.</p>
-            <div class="settings-row">
-              <label>Источник<select id="hw-source"><option value="sim">Симулятор</option><option value="compare">Сравнение</option></select></label>
-              <label>Выводить на физический макет<select id="hw-controller"><option value="ADAPTIVE_V2">ADAPTIVE V2</option><option value="FIXED">FIXED</option><option value="ADAPTIVE">ADAPTIVE V1</option><option value="QUEUE_ONLY">QUEUE ONLY</option></select></label>
-              <button id="hw-bind" class="primary">Синхронизировать и запустить ×1</button>
-            </div>
-            <p class="muted">Синхронизация перезапускает выбранную симуляцию или всё сравнение с исходным планом, очищает ручные события и выдерживает ALL_RED 4 секунды. Алгоритм должен быть выбран в соответствующем симуляторе. При смене вывода нужна новая синхронизация.</p>
-            <p>Пауза отключает аппаратный вывод. Ускорение при синхронизации заблокировано; «До конца» сначала закрывает зелёные. При скрытии вкладки вывод приостанавливается.</p>
+            <span class="chip">Вывод ×1</span>
           </div>
-          <div class="panel" aria-live="polite">
-            <h2>Последнее подтверждённое состояние</h2>
-            <p id="hw-sync-status">DISCONNECTED</p>
-            <div class="hardware-signals">
-              <div>NORTH<strong id="hw-NORTH">UNKNOWN</strong></div><div>SOUTH<strong id="hw-SOUTH">UNKNOWN</strong></div>
-              <div>EAST<strong id="hw-EAST">UNKNOWN</strong></div><div>WEST<strong id="hw-WEST">UNKNOWN</strong></div>
-              <div>PEDESTRIAN<strong id="hw-ped">UNKNOWN</strong></div>
-            </div>
-            <dl class="hardware-log">
-              <dt>Current phase</dt><dd id="hw-phase">UNKNOWN</dd>
-              <dt>Last command</dt><dd id="hw-last-command">—</dd>
-              <dt>Last acknowledgment</dt><dd id="hw-last-ack">—</dd>
-              <dt>Last connection error</dt><dd id="hw-error">—</dd>
-            </dl>
-            <p class="muted">UNKNOWN означает отсутствие подтверждения, а не измерение ламп. При потере связи питаемая плата закрывает зелёные через 2,5 секунды. При отключении USB-питания лампы гаснут. До setup() программная защита не действует.</p>
+          <p id="hw-support" class="muted small"></p>
+          <div class="hw-layout">
+            <section class="panel hw-view">
+              <div class="panel-head">
+                <h2>Перекрёсток</h2>
+                <span id="hw-viz-state" class="chip">нет подтверждённых данных</span>
+              </div>
+              <div class="hw-canvas-box">
+                <canvas id="hw-canvas" width="600" height="520" aria-label="Перекрёсток: автомобили модели и подтверждённые платой сигналы"></canvas>
+              </div>
+              <div class="viz-legend">
+                <span><i class="dot ok">
+                  </i>зелёный</span>
+                <span><i class="dot warn">
+                  </i>жёлтый</span>
+                <span><i class="dot danger">
+                  </i>красный</span>
+                <span class="viz-legend-note">Пунктир — запрос ещё не подтверждён</span>
+              </div>
+              <div class="hw-compare">
+                <div class="hw-compare-row"><span>Контроллер запросил</span><b id="hw-requested">—</b></div>
+                <div class="hw-compare-row"><span>Плата подтвердила</span><b id="hw-confirmed">нет подтверждения</b></div>
+                <div class="hw-compare-row"><span>Совпадение фаз</span><b id="hw-match" data-state="off">нет данных</b></div>
+              </div>
+              <dl class="hw-metrics">
+                <div>
+                  <dt>Алгоритм</dt>
+                  <dd id="hw-controller-view">—</dd>
+                </div>
+                <div>
+                  <dt>Модельное время</dt>
+                  <dd id="hw-time">—</dd>
+                </div>
+                <div>
+                  <dt>Очередь NS / EW</dt>
+                  <dd id="hw-queue">—</dd>
+                </div>
+                <div>
+                  <dt>Среднее ожидание</dt>
+                  <dd id="hw-wait">—</dd>
+                </div>
+                <div>
+                  <dt>Переключений</dt>
+                  <dd id="hw-switches">—</dd>
+                </div>
+                <div>
+                  <dt>Пешеход</dt>
+                  <dd id="hw-ped-view">—</dd>
+                </div>
+              </dl>
+            </section>
+            <aside class="hw-side">
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>Подключение</h2>
+                  <span id="hw-conn-badge" class="badge" data-state="off">Нет связи</span>
+                </div>
+                <dl class="hw-meta">
+                  <dt>Плата</dt>
+                  <dd id="hw-connected">не подключена</dd>
+                  <dt>Порт</dt>
+                  <dd>USB · 115200 бод</dd>
+                </dl>
+                <div class="hw-actions">
+                  <button id="hw-connect" class="primary" type="button">Подключить</button>
+                  <button id="hw-disconnect" type="button">Отключить</button>
+                  <button id="hw-check" type="button">Проверить связь</button>
+                  <button id="hw-test" type="button">Тест светодиодов</button>
+                  <button id="hw-pedestrian" type="button">Пешеходный запрос</button>
+                  <button id="hw-stop" class="hardware-stop" type="button">Безопасный стоп</button>
+                </div>
+                <div class="settings-row">
+                  <label>Источник<select id="hw-source"><option value="sim">Симулятор</option><option value="compare">Сравнение</option></select></label>
+                  <label>Выводить на макет<select id="hw-controller"><option value="ADAPTIVE_V2">ADAPTIVE V2</option><option value="FIXED">FIXED</option><option value="ADAPTIVE">ADAPTIVE V1</option><option value="QUEUE_ONLY">QUEUE ONLY</option></select></label>
+                  <button id="hw-bind" class="primary" type="button">Синхронизировать ×1</button>
+                </div>
+                <p class="muted small">Перед подключением загрузите прошивку и закройте Serial Monitor в Arduino IDE. Синхронизация перезапускает сессию источника, выдерживает ALL_RED 4 секунды и требует выбранный алгоритм в этой сессии.</p>
+              </section>
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>Сигналы платы</h2>
+                  <span id="hw-sync-badge" class="badge" data-state="off">Нет данных</span>
+                </div>
+                <p id="hw-sync-status" data-state="off">Нет подключения</p>
+                <div class="hw-signals">
+                  <div class="hw-row" id="hw-row-NORTH" data-signal="UNKNOWN"><span>Север</span><i>
+                    </i><b id="hw-NORTH" data-signal="UNKNOWN">нет данных</b></div>
+                  <div class="hw-row" id="hw-row-SOUTH" data-signal="UNKNOWN"><span>Юг</span><i>
+                    </i><b id="hw-SOUTH" data-signal="UNKNOWN">нет данных</b></div>
+                  <div class="hw-row" id="hw-row-WEST" data-signal="UNKNOWN"><span>Запад</span><i>
+                    </i><b id="hw-WEST" data-signal="UNKNOWN">нет данных</b></div>
+                  <div class="hw-row" id="hw-row-EAST" data-signal="UNKNOWN"><span>Восток</span><i>
+                    </i><b id="hw-EAST" data-signal="UNKNOWN">нет данных</b></div>
+                  <div class="hw-row" id="hw-row-PED" data-signal="UNKNOWN"><span>Пешеход</span><i>
+                    </i><b id="hw-ped" data-signal="UNKNOWN">нет данных</b></div>
+                </div>
+                <details class="hw-log-wrap">
+                  <summary>Журнал обмена</summary>
+                  <dl class="hw-log">
+                    <dt>Фаза платы</dt>
+                    <dd id="hw-phase">нет данных</dd>
+                    <dt>Последняя команда</dt>
+                    <dd id="hw-last-command">—</dd>
+                    <dt>Последнее подтверждение</dt>
+                    <dd id="hw-last-ack">—</dd>
+                    <dt>Последняя ошибка</dt>
+                    <dd id="hw-error">—</dd>
+                  </dl>
+                </details>
+              </section>
+            </aside>
           </div>
-          <p>Сначала создайте поток в <a href="#simulator">симуляторе</a> или выберите алгоритмы в <a href="#compare">сравнении</a>. Все четыре виртуальные модели могут работать параллельно, физический макет показывает одну.</p>
+          <p class="muted small">Сначала создайте поток в <a href="#simulator">симуляторе</a> или выберите алгоритмы в <a href="#compare">сравнении</a>. Электрическая схема — <a href="/static/wiring.svg" target="_blank" rel="noopener">R1–R14</a>. «Нет данных» значит, что подтверждения не приходило, а не что лампы не горят.</p>
         </section>
         <section id="laboratory" class="page" hidden>
-          <div class="eyebrow">03 / ВОСПРОИЗВОДИМЫЙ ЭКСПЕРИМЕНТ</div>
-          <h1>Проверьте гипотезу</h1>
-          <p class="muted">Запуски без анимации и ручного ввода. Один заранее созданный поток для всех контроллеров каждого seed.</p>
+          <div class="page-head">
+            <div>
+              <h1>Лаборатория</h1>
+              <p class="lead">Серия запусков без анимации и ручного ввода</p>
+            </div>
+            <span class="chip">Воспроизводимо</span>
+          </div>
           <form id="lab-form" class="panel lab-form">
             <div class="settings-row">
               <label>Сценарий<select id="lab-scenario">
@@ -292,7 +430,7 @@
             </label>
             <details>
               <summary>Расширенные параметры</summary>
-              <p class="muted small">Изменение параметров создаёт новый эксперимент. Эталонные holdout-результаты сохраняют зафиксированную конфигурацию.</p>
+              <p class="muted small">Свои параметры дают новый эксперимент. Эталонные holdout-результаты остаются с зафиксированной конфигурацией.</p>
               <div id="advanced-settings" class="advanced-grid">
               </div>
               <button id="reset-settings" type="button">Сбросить по умолчанию</button>
@@ -301,11 +439,11 @@
               <input id="lab-admin-token" type="password" autocomplete="off" placeholder="Ключ из настроек сервера">
               <small>Не сохраняется в браузерном хранилище. Без ключа доступны симулятор и готовые результаты.</small>
             </label>
-            <button type="submit" id="run-lab" class="primary">Запустить эксперимент →</button>
+            <button type="submit" id="run-lab" class="primary">Запустить эксперимент</button>
           </form>
           <div id="lab-progress" class="panel" hidden>
-            <div class="panel-heading">
-              <strong id="lab-progress-label">Подготовка</strong>
+            <div class="panel-head">
+              <h2 id="lab-progress-label">Подготовка</h2>
               <span id="lab-progress-count">
               </span>
             </div>
@@ -318,14 +456,16 @@
           </div>
         </section>
         <section id="results" class="page" hidden>
-          <div class="eyebrow">04 / ДАННЫЕ, А НЕ ОБЕЩАНИЯ</div>
-          <h1>Результаты исследования</h1>
-          <p class="lead">V2 сокращает потери на частых переключениях.</p>
-          <p class="muted">V1 хорошо обслуживает неравномерный поток, но при высокой близкой загрузке очереди вызывают частые MAX_WAIT. V2 увеличивает минимум зелёного только при больших близких приоритетах. Он не обязан побеждать FIXED.</p>
+          <div class="page-head">
+            <div>
+              <h1>Результаты</h1>
+              <p class="lead">Независимая проверка на фиксированном наборе seeds</p>
+            </div>
+          </div>
           <div id="reference-meta" class="panel">
           </div>
           <div class="toolbar">
-            <button id="reproduce" class="primary">Воспроизвести эксперимент →</button>
+            <button id="reproduce" class="primary" type="button">Воспроизвести эксперимент</button>
             <label>Показатель<select id="reference-metric">
               </select>
             </label>
@@ -334,20 +474,24 @@
           </div>
           <div id="reference-table">
           </div>
-          <p class="muted">Каждый seed имеет одинаковый вес; p95 — среднее отдельных p95. Эти результаты относятся к модели одного перекрёстка и выбранным потокам. Они не доказывают превосходство на любой дороге.</p>
+          <p class="muted small">Каждый seed имеет одинаковый вес; p95 — среднее отдельных p95. Эти результаты относятся к модели одного перекрёстка и выбранным потокам. Они не доказывают превосходство на любой дороге.</p>
         </section>
         <section id="how" class="page" hidden>
-          <div class="eyebrow">05 / ПРОЗРАЧНАЯ ЛОГИКА</div>
-          <h1>Почему светофор переключился?</h1>
+          <div class="page-head">
+            <div>
+              <h1>Как это работает</h1>
+              <p class="lead">Логика решения контроллера и защитная последовательность сигналов</p>
+            </div>
+          </div>
           <div class="feature-grid two">
             <article class="panel">
-              <h2>Очередь + ожидание</h2>
-              <p>Чем больше машин и дольше ждёт первая, тем выше приоритет.</p>
+              <h2>Очередь и ожидание</h2>
+              <p class="muted">Чем больше машин и дольше ждёт первая, тем выше приоритет.</p>
               <div class="formula">priority = queue + oldest_wait / <span id="wait-equivalent">10</span>
               </div>
-              <label>Очередь: <output id="calc-queue-value">5</output> авто<input id="calc-queue" type="range" min="0" max="60" value="5">
+              <label class="calc-field">Очередь: <output id="calc-queue-value">5</output> авто<input id="calc-queue" type="range" min="0" max="60" value="5">
               </label>
-              <label>Старейшее ожидание: <output id="calc-wait-value">20</output> с<input id="calc-wait" type="range" min="0" max="180" value="20">
+              <label class="calc-field">Старейшее ожидание: <output id="calc-wait-value">20</output> с<input id="calc-wait" type="range" min="0" max="180" value="20">
               </label>
               <p class="calculator-result">Приоритет <strong id="calc-result">7.00</strong>
               </p>
@@ -355,18 +499,18 @@
             </article>
             <article class="panel">
               <h2>V1 → V2</h2>
-              <p>
-                <b>V1</b> реагирует на приоритет и пороги ожидания после обычного MIN_GREEN.</p>
-              <p>
-                <b>V2</b> временно увеличивает минимум зелёного, если обе очереди велики и их приоритеты близки.</p>
+              <p class="muted"><b>V1</b> реагирует на приоритет и пороги ожидания после обычного MIN_GREEN.</p>
+              <p class="muted"><b>V2</b> временно увеличивает минимум зелёного, если обе очереди велики и их приоритеты близки.</p>
               <div id="v2-formula" class="formula">
               </div>
-              <p>Как только нагрузка становится неравномерной или текущая очередь пуста, стабилизация отключается.</p>
-              <p class="muted">MAX_WAIT остаётся после эффективного минимума. Это порог решения, а не гарантия верхней границы задержки при перегрузке.</p>
+              <p class="muted">Как только нагрузка становится неравномерной или текущая очередь пуста, стабилизация отключается.</p>
+              <p class="muted small">MAX_WAIT остаётся после эффективного минимума. Это порог решения, а не гарантия верхней границы задержки при перегрузке.</p>
             </article>
           </div>
           <div class="panel">
-            <h2>Проверки по порядку</h2>
+            <div class="panel-head">
+              <h2>Проверки по порядку</h2>
+            </div>
             <div class="steps">
               <span>Минимальный зелёный</span>
               <span>EMPTY_CURRENT</span>
@@ -378,8 +522,10 @@
             </div>
           </div>
           <div class="panel">
-            <h2>Безопасность — отдельный автомат</h2>
-            <p>Контроллер не управляет конфликтующими лампами напрямую.</p>
+            <div class="panel-head">
+              <h2>Безопасность — отдельный автомат</h2>
+            </div>
+            <p class="muted">Контроллер не управляет конфликтующими лампами напрямую.</p>
             <div class="steps">
               <span>Controller</span>
               <span>REQUEST SWITCH</span>
@@ -389,36 +535,39 @@
             <div class="flow">NS_GREEN → NS_YELLOW → ALL_RED → EW_GREEN</div>
             <h3>Пешеход</h3>
             <div class="flow">GREEN → YELLOW → ALL_RED → PED_GREEN → PED_CLEARANCE → ALL_RED → GREEN</div>
-            <p class="muted">Во время PED_GREEN все автомобильные сигналы красные. Повторные запросы объединяются до завершения цикла.</p>
+            <p class="muted small">Во время PED_GREEN все автомобильные сигналы красные. Повторные запросы объединяются до завершения цикла.</p>
           </div>
         </section>
         <section id="about" class="page" hidden>
-          <div class="eyebrow">06 / ИННОВАЦИИ УМНОГО ГОРОДА</div>
-          <h1>AdaptiveTraffic</h1>
-          <p class="lead">Разработка и исследование адаптивного алгоритма управления светофорным объектом в условиях неравномерного транспортного потока</p>
+          <div class="page-head">
+            <div>
+              <h1>О проекте</h1>
+              <p class="lead">Учебный проект: адаптивное управление светофором на одном перекрёстке при неравномерном потоке машин</p>
+            </div>
+          </div>
           <div class="feature-grid two">
             <article class="panel">
               <h2>Цель</h2>
-              <p>Создать объяснимый алгоритм и проверить, когда он уменьшает задержку по сравнению с фиксированным циклом.</p>
+              <p class="muted">Сделать понятный алгоритм и проверить, когда он действительно уменьшает задержку по сравнению с фиксированным циклом.</p>
               <h2>Гипотеза</h2>
-              <p>Учёт очереди и ожидания поможет при неравномерном потоке, а стабилизация при близкой высокой нагрузке снизит потери на переходах.</p>
+              <p class="muted">Учёт очереди и ожидания поможет при неравномерном потоке, а стабилизация при близкой высокой нагрузке снизит потери на переходах.</p>
             </article>
             <article class="panel">
               <h2>Реализовано</h2>
-              <p>Четыре контроллера, безопасный автомат, пешеходная фаза, локальная демонстрация, воспроизводимые эксперименты, CSV и диагностика.</p>
+              <p class="muted">Четыре контроллера, безопасный автомат, пешеходная фаза, локальная демонстрация, воспроизводимые эксперименты, CSV и диагностика.</p>
               <h2>Следующие исследования</h2>
-              <p>Проверка на измеренных потоках, чувствительность к ошибкам датчиков и справедливость для отдельных направлений.</p>
+              <p class="muted">Проверка на измеренных потоках, чувствительность к ошибкам датчиков и справедливость для отдельных направлений.</p>
             </article>
           </div>
           <article class="panel">
             <h2>Границы модели</h2>
-            <p>Один перекрёсток, движение прямо, независимые пуассоновские потоки и постоянный интервал обслуживания. Нет поворотов, разгона, соседних перекрёстков и ограничения длины очереди. Изображение — схема очередей, а не физическая модель движения.</p>
-            <a class="text-link" href="https://github.com/durovp/AdaptiveTraffic" target="_blank" rel="noopener">Исходный код и документация на GitHub ↗</a>
-            <small>Внешняя ссылка требует интернета; сама лаборатория работает локально.</small>
+            <p class="muted">Один перекрёсток, движение прямо, независимые пуассоновские потоки и постоянный интервал обслуживания. Нет поворотов, разгона, соседних перекрёстков и ограничения длины очереди. Изображение — схема очередей, а не физическая модель движения.</p>
+            <a class="text-link" href="https://github.com/durovp/AdaptiveTraffic" target="_blank" rel="noopener">Исходный код и документация на GitHub</a>
+            <small>Для внешней ссылки нужен интернет. Сама лаборатория работает локально.</small>
           </article>
         </section>
       </main>
-      <footer>AdaptiveTraffic <span>Объяснимое управление. Проверяемые результаты.</span>
+      <footer>AdaptiveTraffic <span>Учебная модель одного перекрёстка · Python · FastAPI · Web Serial</span>
       </footer>
     </div>
     <div id="toast" role="alert" hidden>

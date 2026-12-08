@@ -9,12 +9,12 @@ from .metrics import percentile
 
 
 REASON_EXPLANATIONS = {
-    "FIXED_TIMER": "Истекло заданное время фиксированного зелёного.",
-    "EMPTY_CURRENT": "На текущем зелёном больше нет машин, а другая сторона ждёт.",
-    "MAX_WAIT": "Машины другой стороны ждут слишком долго.",
-    "MAX_GREEN": "Достигнут максимум зелёного, на другой стороне есть машины.",
-    "HIGHER_PRIORITY": "Другая сторона получила заметно больший приоритет.",
-    "PED_MAX_WAIT": "Пешеход ждёт предельно долго: начинается безопасное переключение.",
+    "FIXED_TIMER": "У FIXED закончилось заданное время зелёного.",
+    "EMPTY_CURRENT": "На текущем направлении машин не осталось, а другая сторона ждёт.",
+    "MAX_WAIT": "Вторая сторона ждёт дольше MAX_WAIT.",
+    "MAX_GREEN": "Зелёный дошёл до MAX_GREEN, а на другой стороне есть машины.",
+    "HIGHER_PRIORITY": "Приоритет другой стороны выше на switch_margin.",
+    "PED_MAX_WAIT": "Пешеход ждёт слишком долго: начинается безопасное переключение.",
 }
 
 
@@ -22,13 +22,13 @@ def explain_decision(simulation: Simulation) -> str:
     if simulation.last_decision.reason:
         return REASON_EXPLANATIONS[simulation.last_decision.reason.value]
     if simulation.light.green_phase is None:
-        return "Автомат выдерживает защитный или пешеходный интервал. Автомобили не обслуживаются."
+        return "Сейчас защитный или пешеходный интервал: машины не едут."
     debug = simulation.last_controller_debug
     if debug and debug["balanced_load_detected"] and debug["green_elapsed"] < debug["effective_min_green"]:
-        return "Обе стороны сильно и примерно одинаково загружены. Зелёный удерживается дольше, чтобы уменьшить потери на переходах."
+        return "Обе стороны загружены сильно и примерно одинаково, поэтому зелёный держится дольше: так меньше потерь на переключениях."
     if simulation.light.elapsed(simulation.time) < simulation.config.min_green:
-        return "Минимальное время зелёного ещё не истекло."
-    return "Условия переключения не выполнены: сохраняем зелёный."
+        return "Минимальное время зелёного ещё не прошло."
+    return "Условия для переключения не выполнены, зелёный остаётся."
 
 
 def get_view_state(simulation: Simulation) -> dict:
